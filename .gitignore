@@ -163,7 +163,7 @@ coverage/
 # Lock files
 poetry.lock
 Pipfile.lock
-requirements.txt
+
 
 # Ignore VS Code workspace settings
 *.code-workspace
