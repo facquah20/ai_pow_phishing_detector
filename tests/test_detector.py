@@ -1,4 +1,4 @@
-from src.phishing_detector.email_classifier import scan_email
+from phishing_detector.heurestic_classifier import scan_email
 
 
 phishing_sample = {

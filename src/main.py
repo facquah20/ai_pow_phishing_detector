@@ -19,7 +19,9 @@ import argparse
 import sys
 
 from phishing_detector.imap_client import ImapSession, prompt_for_credentials
-from phishing_detector.email_classifier import scan_email, ScanResult
+from phishing_detector.heurestic_classifier import scan_email, ScanResult
+from phishing_detector.model_classifier import predict_phishing_with_openai
+from phishing_detector.config import settings
 
 
 VERDICT_COLORS = {
@@ -73,20 +75,34 @@ def main():
         print("No emails found.")
         return
 
-    results = [(scan_email(msg), msg) for msg in messages]
-    results.sort(key=lambda pair: pair[0].score, reverse=True)
-
-    for result, msg in results:
-        print_report(result, msg)
-
-    print("-" * 70)
-    phishing_count = sum(1 for r, _ in results if r.verdict == "PHISHING")
-    suspicious_count = sum(1 for r, _ in results if r.verdict == "SUSPICIOUS")
-    safe_count = sum(1 for r, _ in results if r.verdict == "SAFE")
-    print(
-        f"\nScanned {len(results)} emails: "
-        f"{phishing_count} phishing, {suspicious_count} suspicious, {safe_count} safe."
-    )
+    # results = [(scan_email(msg), msg) for msg in messages]
+    try:
+        print(f"\nAnalyzing {len(messages)} emails with OpenAI GPT model ...")
+        results = predict_phishing_with_openai(messages, api_key=settings.OPENAI_API_KEY)
+    except Exception as exc:
+        print(f"\nFailed to analyze emails with OpenAI: {exc}", file=sys.stderr)
+        print(
+            "Common causes: invalid or missing OPENAI_API_KEY, network issues, or\n"
+            "OpenAI service issues.",
+            file=sys.stderr,
+        )
+        print("\nFalling back to heuristic scanning ...")
+        results = [(scan_email(msg), msg) for msg in messages]
+        results.sort(key=lambda pair: pair[0].score, reverse=True)
+        
+        for result, msg in results:
+            print_report(result, msg)
+    
+        print("-" * 70)
+        phishing_count = sum(1 for r, _ in results if r.verdict == "PHISHING")
+        suspicious_count = sum(1 for r, _ in results if r.verdict == "SUSPICIOUS")
+        safe_count = sum(1 for r, _ in results if r.verdict == "SAFE")
+        print(
+            f"\nScanned {len(results)} emails: "
+            f"{phishing_count} phishing, {suspicious_count} suspicious, {safe_count} safe."
+        )
+        sys.exit(0)
+   
 
 
 if __name__ == "__main__":

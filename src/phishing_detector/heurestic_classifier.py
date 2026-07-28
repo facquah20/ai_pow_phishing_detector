@@ -363,3 +363,11 @@ def scan_email(msg: dict) -> ScanResult:
     for check in CHECKS:
         check(msg, result)
     return result
+
+
+
+    
+
+    
+ 
+
